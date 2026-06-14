@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Timer 🍅</title>
+<style>
+  :root {
+    --focus: #ff6b6b;
+    --short: #4ecdc4;
+    --long:  #5c7cfa;
+    --bg:    #1a1b26;
+    --card:  #24283b;
+    --text:  #c0caf5;
+    --muted: #565f89;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px;
+    transition: background .6s ease;
+  }
+  h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: .5px; }
+  h1 .emoji { font-size: 1.6rem; }
+
+  .modes { display: flex; gap: 8px; background: var(--card); padding: 6px; border-radius: 999px; }
+  .mode-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    font-size: .9rem; font-weight: 600; transition: all .2s;
+  }
+  .mode-btn.active { color: #fff; }
+  .mode-btn[data-mode="focus"].active { background: var(--focus); }
+  .mode-btn[data-mode="short"].active { background: var(--short); }
+  .mode-btn[data-mode="long"].active  { background: var(--long); }
+
+  .timer-wrap { position: relative; width: 280px; height: 280px; }
+  svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .track { fill: none; stroke: var(--card); stroke-width: 14; }
+  .progress {
+    fill: none; stroke: var(--accent, var(--focus)); stroke-width: 14;
+    stroke-linecap: round;
+    transition: stroke-dashoffset .3s linear, stroke .4s;
+  }
+  .timer-display {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+  }
+  .time { font-size: 3.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .state-label { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+
+  .controls { display: flex; gap: 12px; }
+  .btn {
+    border: none; border-radius: 12px; cursor: pointer;
+    padding: 14px 0; width: 120px; font-size: 1rem; font-weight: 700;
+    transition: transform .1s, opacity .2s;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn-primary { background: var(--accent, var(--focus)); color: #fff; }
+  .btn-ghost { background: var(--card); color: var(--text); }
+
+  .stats { display: flex; gap: 28px; color: var(--muted); font-size: .9rem; }
+  .stats b { color: var(--text); font-size: 1.5rem; display: block; }
+  .stats div { text-align: center; }
+  .tomatoes { font-size: 1.4rem; min-height: 1.6rem; letter-spacing: 2px; }
+  footer { color: var(--muted); font-size: .75rem; }
+
+  .chart-wrap {
+    background: var(--card); border-radius: 16px;
+    padding: 18px 20px 12px; width: 340px;
+  }
+  .chart-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .chart-title { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+  .chart-empty { font-size: .8rem; color: var(--muted); text-align: center; padding: 12px 0; }
+  .chart-bars {
+    display: flex; align-items: flex-end; gap: 4px; height: 60px;
+  }
+  .chart-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .chart-bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: var(--focus); opacity: .85;
+    transition: height .4s cubic-bezier(.34,1.56,.64,1);
+    min-height: 0;
+  }
+  .chart-bar:hover { opacity: 1; }
+  .chart-bar-wrap { width: 100%; height: 60px; display: flex; align-items: flex-end; position: relative; }
+  .chart-bar-tip {
+    display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+    background: #fff; color: #1a1b26; font-size: .7rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; white-space: nowrap; z-index: 10;
+  }
+  .chart-col:hover .chart-bar-tip { display: block; }
+  .chart-label { font-size: .62rem; color: var(--muted); }
+</style>
+</head>
+<body>
+  <h1><span class="emoji">🍅</span> Focus Timer</h1>
+
+  <div class="modes">
+    <button class="mode-btn active" data-mode="focus">集中 25:00</button>
+    <button class="mode-btn" data-mode="short">小休憩 5:00</button>
+    <button class="mode-btn" data-mode="long">長休憩 15:00</button>
+  </div>
+
+  <div class="timer-wrap">
+    <svg viewBox="0 0 280 280">
+      <circle class="track" cx="140" cy="140" r="125"></circle>
+      <circle class="progress" cx="140" cy="140" r="125"></circle>
+    </svg>
+    <div class="timer-display">
+      <div class="time" id="time">25:00</div>
+      <div class="state-label" id="stateLabel">集中する時間</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn">スタート</button>
+    <button class="btn btn-ghost" id="resetBtn">リセット</button>
+  </div>
+
+  <div class="stats">
+    <div><b id="sessionCount">0</b>完了セッション</div>
+    <div><b id="focusMinutes">0</b>集中した分</div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-header">
+      <span class="chart-title">今日のセッション履歴</span>
+      <span class="tomatoes" id="tomatoes" style="font-size:1rem"></span>
+    </div>
+    <div id="chartBars"></div>
+  </div>
+
+  <footer>スペースキーで開始/一時停止 · 進捗はこのブラウザに保存されます</footer>
+
+<script>
+  const DURATIONS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+  const COLORS    = { focus: "#ff6b6b", short: "#4ecdc4", long: "#5c7cfa" };
+  const BGS       = { focus: "#1a1b26", short: "#16302c", long: "#1a1f3a" };
+  const LABELS    = { focus: "集中する時間", short: "ひと息つこう", long: "しっかり休もう" };
+
+  const circle   = document.querySelector(".progress");
+  const R = 125, CIRC = 2 * Math.PI * R;
+  circle.style.strokeDasharray = CIRC;
+
+  const $ = id => document.getElementById(id);
+  const timeEl = $("time"), labelEl = $("stateLabel"), startBtn = $("startBtn");
+
+  let mode = "focus";
+  let remaining = DURATIONS[mode];
+  let total = DURATIONS[mode];
+  let running = false;
+  let ticker = null;
+
+  // persisted stats
+  const STORE_DEFAULT = '{"sessions":0,"minutes":0,"history":[]}';
+  const store = JSON.parse(localStorage.getItem("focusStats") || STORE_DEFAULT);
+  if (!store.history) store.history = [];
+
+  function saveStats() { localStorage.setItem("focusStats", JSON.stringify(store)); }
+
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+  function renderStats() {
+    $("sessionCount").textContent = store.sessions;
+    $("focusMinutes").textContent = store.minutes;
+    const todaySessions = store.history.filter(h => h.date === todayStr() && h.type === "focus").length;
+    $("tomatoes").textContent = "🍅".repeat(Math.min(todaySessions, 8)) +
+      (todaySessions > 8 ? ` +${todaySessions - 8}` : "");
+    renderChart();
+  }
+
+  function renderChart() {
+    const today = todayStr();
+    const todayFocus = store.history.filter(h => h.date === today && h.type === "focus");
+    const el = $("chartBars");
+
+    if (todayFocus.length === 0) {
+      el.innerHTML = '<div class="chart-empty">まだセッションがありません — スタートしよう！🍅</div>';
+      return;
+    }
+
+    // group by hour
+    const hourMap = {};
+    todayFocus.forEach(h => { hourMap[h.hour] = (hourMap[h.hour] || 0) + 1; });
+
+    const hours = Object.keys(hourMap).map(Number).sort((a, b) => a - b);
+    // show from first session hour to max(current hour, last session hour)
+    const minH = hours[0];
+    const maxH = Math.max(hours[hours.length - 1], new Date().getHours());
+    const maxCount = Math.max(...Object.values(hourMap));
+
+    let html = '<div class="chart-bars">';
+    for (let h = minH; h <= maxH; h++) {
+      const count = hourMap[h] || 0;
+      const heightPct = maxCount > 0 ? (count / maxCount) * 100 : 0;
+      const label = `${h}時`;
+      const tip = count > 0 ? `${count}セッション` : "";
+      html += `
+        <div class="chart-col">
+          <div class="chart-bar-wrap">
+            ${tip ? `<span class="chart-bar-tip">${tip}</span>` : ""}
+            <div class="chart-bar" style="height:${heightPct}%;opacity:${count > 0 ? .85 : .15}"></div>
+          </div>
+          <div class="chart-label">${label}</div>
+        </div>`;
+    }
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  function fmt(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+  }
+
+  function applyMode() {
+    document.body.style.setProperty("--accent", COLORS[mode]);
+    document.body.style.background = BGS[mode];
+    labelEl.textContent = LABELS[mode];
+    document.querySelectorAll(".mode-btn").forEach(b =>
+      b.classList.toggle("active", b.dataset.mode === mode));
+  }
+
+  function render() {
+    timeEl.textContent = fmt(remaining);
+    document.title = `${fmt(remaining)} · Focus Timer`;
+    const frac = total === 0 ? 0 : remaining / total;
+    circle.style.strokeDashoffset = CIRC * (1 - frac);
+  }
+
+  function setMode(m) {
+    mode = m; pause();
+    total = remaining = DURATIONS[m];
+    applyMode(); render();
+  }
+
+  function start() {
+    if (running) return;
+    running = true; startBtn.textContent = "一時停止";
+    ticker = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) { remaining = 0; render(); complete(); return; }
+      render();
+    }, 1000);
+  }
+  function pause() {
+    running = false; startBtn.textContent = "スタート";
+    clearInterval(ticker);
+  }
+  function toggle() { running ? pause() : start(); }
+
+  function reset() { pause(); remaining = total; render(); }
+
+  function complete() {
+    pause();
+    beep();
+    if (mode === "focus") {
+      store.sessions++;
+      store.minutes += Math.round(DURATIONS.focus / 60);
+      store.history.push({ date: todayStr(), hour: new Date().getHours(), type: "focus" });
+      saveStats(); renderStats();
+      // every 4th focus -> long break, else short
+      setMode(store.sessions % 4 === 0 ? "long" : "short");
+    } else {
+      setMode("focus");
+    }
+  }
+
+  // simple beep via WebAudio (no asset needed)
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [880, 1109, 1319];
+      notes.forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = "sine";
+        o.connect(g); g.connect(ctx.destination);
+        const t = ctx.currentTime + i * 0.18;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.3, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+        o.start(t); o.stop(t + 0.4);
+      });
+    } catch (e) { /* audio not available */ }
+  }
+
+  // events
+  startBtn.onclick = toggle;
+  $("resetBtn").onclick = reset;
+  document.querySelectorAll(".mode-btn").forEach(b =>
+    b.onclick = () => setMode(b.dataset.mode));
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+  });
+
+  applyMode(); render(); renderStats();
+</script>
+</body>
+</html>
