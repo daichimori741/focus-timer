@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ポモドーロテクニックを使ったシンプルな集中タイマー。25分の集中と休憩を繰り返して生産性を高めよう。">
 <title>Focus Timer 🍅</title>
 <style>
   :root {
@@ -109,9 +110,9 @@
   <h1><span class="emoji">🍅</span> Focus Timer</h1>
 
   <div class="modes">
-    <button class="mode-btn active" data-mode="focus">集中 25:00</button>
-    <button class="mode-btn" data-mode="short">小休憩 5:00</button>
-    <button class="mode-btn" data-mode="long">長休憩 15:00</button>
+    <button type="button" class="mode-btn active" data-mode="focus">集中 25:00</button>
+    <button type="button" class="mode-btn" data-mode="short">小休憩 5:00</button>
+    <button type="button" class="mode-btn" data-mode="long">長休憩 15:00</button>
   </div>
 
   <div class="timer-wrap">
@@ -126,8 +127,8 @@
   </div>
 
   <div class="controls">
-    <button class="btn btn-primary" id="startBtn">スタート</button>
-    <button class="btn btn-ghost" id="resetBtn">リセット</button>
+    <button type="button" class="btn btn-primary" id="startBtn">スタート</button>
+    <button type="button" class="btn btn-ghost" id="resetBtn">リセット</button>
   </div>
 
   <div class="stats">
